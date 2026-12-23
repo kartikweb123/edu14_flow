@@ -1,0 +1,71 @@
+[design]
+name = "picorv32"
+top = "picorv32"
+rtl = "rtl/picorv32/picorv32.v"
+
+# Paths are absolute or relative to the project root.
+[inputs]
+# floorplan_def = "inputs/custom_floorplan.def"
+# sdcs = ["constraints/custom.sdc", "constraints/overrides.sdc"]
+
+[synthesis]
+flatten = true
+# ABC delay target in ps; zero leaves ABC unconstrained.
+abc_delay_ps = 0
+# parameters = { ENABLE_MUL = 1, ENABLE_DIV = 1 }
+
+[pdk]
+root = "~/pdk/edu14_v2"
+name = "edu14"
+library = "edu14_sc"
+corner = "tt_025C_0v80"
+
+[clock]
+port = "clk"
+period = 1.0
+setup_uncertainty = 0.03
+hold_uncertainty = 0.01
+transition = 0.05
+
+[timing]
+input_delay = 0.10
+output_delay = 0.10
+output_load = 0.005
+
+[floorplan]
+utilization = 30.0
+aspect_ratio = 1.0
+margin = 5.0
+site = "edu14_sc_site"
+
+[placement]
+target_density = 0.40
+refine = true
+refine_seed = 42
+optimize_mirroring = true
+repair_design = true
+max_utilization = 50.0
+place_pins = true
+io_horizontal_layers = "met3"
+io_vertical_layers = "met4"
+
+[pdn]
+profile = "full"
+power_net = "VDD"
+ground_net = "VSS"
+# script = "config/custom_pdn.tcl"
+
+[cts]
+root_buffer = "BUF_X8"
+buffers = ["BUF_X2", "BUF_X4", "BUF_X8", "BUF_X12", "BUF_X20"]
+sink_clustering = true
+
+[routing]
+signal_min_layer = "met3"
+signal_max_layer = "met10"
+clock_min_layer = "met3"
+clock_max_layer = "met13"
+power_layers = ["met14", "met15"]
+detailed_route_iterations = 64
+congestion_iterations = 50
+layer_adjustments = { met3 = 0.25, met4 = 0.15, met5 = 0.10 }
