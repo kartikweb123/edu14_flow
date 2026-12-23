@@ -12,7 +12,7 @@ sys.path.insert(
     str(Path(__file__).resolve().parents[1])
 )
 
-from config import ROOT, load_config, pdk_root
+from config import ROOT, load_config, pdk_root, EXPERIMENT, experiment_dir
 
 
 def main():
@@ -20,13 +20,7 @@ def main():
 
     parser.add_argument(
         "--experiment",
-        default="baseline",
-        choices=[
-            "baseline",
-            "mbff2",
-            "mbff4",
-            "mbff8",
-        ],
+        default=EXPERIMENT,
     )
 
     args = parser.parse_args()
@@ -37,7 +31,7 @@ def main():
 
     pdk = pdk_root(config)
 
-    experiment = ROOT / "experiments" / args.experiment
+    experiment = experiment_dir(args.experiment)
 
     input_db = (
         experiment / "detailed_routing" / f"{top}.odb"

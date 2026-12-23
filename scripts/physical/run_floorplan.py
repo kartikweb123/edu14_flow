@@ -14,7 +14,14 @@ sys.path.insert(
     str(Path(__file__).resolve().parents[1])
 )
 
-from config import ROOT, load_config, pdk_root, liberty_path
+from config import (
+    ROOT,
+    load_config,
+    liberty_path,
+    experiment_dir,
+    tech_lef_path,
+    cell_lef_path,
+)
 
 
 def read_macro_areas(lef):
@@ -77,6 +84,10 @@ def generate_sdc(config):
         / f"{config['design']['top']}.sdc"
     )
 
+    if sdc.is_file():
+        print(f"Using existing SDC: {sdc}")
+        return sdc
+
     sdc.parent.mkdir(parents=True, exist_ok=True)
 
     sdc.write_text(f"""
@@ -115,23 +126,13 @@ def main():
     config = load_config()
 
     top = config["design"]["top"]
-    pdk = pdk_root(config)
-    library = config["pdk"]["library"]
-
     floorplan = config["floorplan"]
 
-    tech_lef = (
-        pdk / "libs.tech/openroad/edu14_tech.lef"
-    )
-
-    cell_lef = (
-        pdk / "libs.ref" / library / "lef"
-        / f"{library}.lef"
-    )
-
+    tech_lef = tech_lef_path(config)
+    cell_lef = cell_lef_path(config)
     liberty = liberty_path(config)
 
-    experiment = ROOT / "experiments/baseline"
+    experiment = experiment_dir()
 
     synthesis = experiment / "synthesis"
 

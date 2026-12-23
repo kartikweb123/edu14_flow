@@ -16,12 +16,10 @@ sys.path.insert(
     str(Path(__file__).resolve().parents[1])
 )
 
-from config import ROOT, load_config, pdk_root
+from config import ROOT, load_config, pdk_root, EXPERIMENT, experiment_dir
 
 
-EXPERIMENT = os.environ.get(
-    "EDU14_EXPERIMENT", "baseline"
-)
+
 
 
 def parse_float(pattern, text):
@@ -36,7 +34,7 @@ def main():
     top = config["design"]["top"]
     pdk = pdk_root(config)
 
-    experiment = ROOT / "experiments" / EXPERIMENT
+    experiment = experiment_dir()
 
     odb_path = (
         experiment / "detailed_routing" / f"{top}.odb"

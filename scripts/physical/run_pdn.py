@@ -11,7 +11,7 @@ sys.path.insert(
     str(Path(__file__).resolve().parents[1])
 )
 
-from config import ROOT, load_config, pdk_root, liberty_path
+from config import ROOT, load_config, pdk_root, liberty_path, experiment_dir
 
 
 def main():
@@ -24,7 +24,7 @@ def main():
 
     profile = config["pdn"]["profile"]
 
-    experiment = ROOT / "experiments/baseline"
+    experiment = experiment_dir()
 
     input_db = (
         experiment / "placement" / f"{top}.odb"

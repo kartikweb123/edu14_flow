@@ -11,7 +11,7 @@ sys.path.insert(
     str(Path(__file__).resolve().parents[1])
 )
 
-from config import ROOT, load_config, pdk_root, liberty_path
+from config import ROOT, load_config, pdk_root, liberty_path, experiment_dir
 
 
 def main():
@@ -22,7 +22,7 @@ def main():
     pdk = pdk_root(config)
     liberty = liberty_path(config)
 
-    experiment = ROOT / "experiments/baseline"
+    experiment = experiment_dir()
 
     input_db = (
         experiment / "floorplan" / f"{top}.odb"
@@ -37,6 +37,40 @@ def main():
     rc = pdk / "libs.tech/openroad/rc.tcl"
 
     density = config["placement"]["target_density"]
+    placement = config["placement"]
+
+    refinement_commands = []
+
+    if placement.get("refine", False):
+        seed = int(placement.get("refine_seed", 42))
+
+        refinement_commands.append(
+            f"improve_placement -random_seed {seed}"
+        )
+
+    if placement.get("optimize_mirroring", False):
+        refinement_commands.append("optimize_mirroring")
+
+    refinement_tcl = "\n".join(refinement_commands)
+
+    sizing_tcl = ""
+
+    if placement.get("repair_design", False):
+        max_util = float(
+            placement.get("max_utilization", 50.0)
+        )
+
+        if not 0 < max_util <= 100:
+            raise ValueError("Invalid maximum utilization")
+
+        sizing_tcl = f"""
+puts "\\n=== ELECTRICAL OPTIMIZATION ==="
+
+estimate_parasitics -placement
+
+repair_design -max_utilization {max_util} -verbose
+"""
+
 
     for path in (input_db, liberty, sdc, rc):
         if not path.is_file():
@@ -93,9 +127,13 @@ write_db {{{output / "global_placement.odb"}}}
 
 puts "\\n=== DETAILED PLACEMENT ==="
 
+{sizing_tcl}
+
 detailed_placement
 
-check_placement
+{refinement_tcl}
+
+check_placement -verbose
 
 write_db {{{output / f"{top}.odb"}}}
 

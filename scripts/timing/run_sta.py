@@ -12,7 +12,7 @@ sys.path.insert(
     str(Path(__file__).resolve().parents[1])
 )
 
-from config import ROOT, load_config, liberty_path
+from config import ROOT, load_config, liberty_path, EXPERIMENT, experiment_dir
 
 
 def main():
@@ -20,8 +20,7 @@ def main():
 
     parser.add_argument(
         "--experiment",
-        default="baseline",
-        choices=["baseline", "mbff2", "mbff4", "mbff8"],
+        default=EXPERIMENT,
     )
 
     args = parser.parse_args()
@@ -32,7 +31,7 @@ def main():
 
     liberty = liberty_path(config)
 
-    experiment = ROOT / "experiments" / args.experiment
+    experiment = experiment_dir(args.experiment)
 
     odb = (
         experiment / "detailed_routing" / f"{top}.odb"

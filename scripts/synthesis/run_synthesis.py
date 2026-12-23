@@ -14,7 +14,15 @@ sys.path.insert(
     str(Path(__file__).resolve().parents[1])
 )
 
-from config import ROOT, load_config, pdk_root, liberty_path
+from config import (
+    ROOT,
+    EXPERIMENT,
+    load_config,
+    liberty_path,
+    rtl_paths,
+    stage_dir,
+    cell_blackbox_path,
+)
 
 
 def main():
@@ -22,24 +30,15 @@ def main():
 
     top = config["design"]["top"]
 
-    rtl = ROOT / config["design"]["rtl"]
-
-    pdk = pdk_root(config)
+    rtl = rtl_paths(config)
     liberty = liberty_path(config)
+    blackbox = cell_blackbox_path(config)
+    output = stage_dir("synthesis")
 
-    library = config["pdk"]["library"]
-
-    blackbox = (
-        pdk
-        / "libs.ref"
-        / library
-        / "verilog"
-        / f"{library}__blackbox.v"
+    rtl_commands = "\n".join(
+        f'read_verilog "{path}"'
+        for path in rtl
     )
-
-    output = ROOT / "experiments/baseline/synthesis"
-
-    output.mkdir(parents=True, exist_ok=True)
 
     mapped_verilog = output / f"{top}_mapped.v"
     mapped_json = output / f"{top}_mapped.json"
@@ -47,12 +46,12 @@ def main():
     yosys_script = output / "synthesis.ys"
     logfile = output / "synthesis.log"
 
-    for path in (rtl, liberty, blackbox):
+    for path in (*rtl, liberty, blackbox):
         if not path.is_file():
             raise FileNotFoundError(path)
 
     yosys_script.write_text(f"""
-read_verilog "{rtl}"
+{rtl_commands}
 
 hierarchy -check -top {top}
 
@@ -81,7 +80,7 @@ write_verilog -noattr -noexpr -nodec "{mapped_verilog}"
 write_json "{mapped_json}"
 """.strip() + "\n")
 
-    print("=== EDU14 BASELINE SYNTHESIS ===", flush=True)
+    print(f"=== EDU14 {EXPERIMENT} SYNTHESIS ===", flush=True)
 
     print("RTL:", rtl, flush=True)
     print("Liberty:", liberty, flush=True)
@@ -126,7 +125,7 @@ write_json "{mapped_json}"
 
     stats = {
         "design": top,
-        "experiment": "baseline",
+        "experiment": EXPERIMENT,
         "total_cells": sum(counts.values()),
         "register_bits": sequential,
         "sequential_cells": sequential,
@@ -153,7 +152,7 @@ write_json "{mapped_json}"
     print("\nMapped Verilog:", mapped_verilog)
     print("Mapped JSON:", mapped_json)
 
-    print("\nEDU14 BASELINE SYNTHESIS COMPLETED")
+    print(f"\nEDU14 {EXPERIMENT} SYNTHESIS COMPLETED")
 
 
 if __name__ == "__main__":

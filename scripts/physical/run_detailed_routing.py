@@ -11,7 +11,7 @@ sys.path.insert(
     str(Path(__file__).resolve().parents[1])
 )
 
-from config import ROOT, load_config, liberty_path
+from config import ROOT, load_config, liberty_path, experiment_dir
 
 
 def main():
@@ -21,7 +21,7 @@ def main():
 
     liberty = liberty_path(config)
 
-    experiment = ROOT / "experiments/baseline"
+    experiment = experiment_dir()
 
     input_db = (
         experiment / "global_routing" / f"{top}.odb"
