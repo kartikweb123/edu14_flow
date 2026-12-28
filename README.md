@@ -70,6 +70,31 @@ The banking engine also accepts `--debank-types`, `--debank-buses`, and
 
 ## Current limits
 
-The flow remains an educational implementation harness. It does not insert
-the PDK's TAP, ENDCAP, FILL, and DECAP cells, perform timing repair after
-placement/CTS, or provide GDS, LVS, antenna, IR-drop, and EM signoff.
+The older Python stage wrappers remain an educational harness. They do not
+provide GDS, LVS, antenna, IR-drop, and EM signoff.
+
+## LibreLane
+
+The full-time implementation flow targets LibreLane 3.1.x. It is exposed to
+LibreLane as the `Edu14` flow and `Edu14.MbitBanking` step in the
+`librelane_plugin_edu14` package. Put this repository on `PYTHONPATH` so
+LibreLane discovers the plugin:
+
+```sh
+cd ~/pdk/edu14_flow
+PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" \
+  librelane --manual-pdk --pdk-root "$HOME/pdk" -p edu14 -s edu14_sc \
+  examples/librelane_smoke/config.json
+```
+
+The `Edu14` flow uses the EDU14 PDK's full Liberty files with no cell
+exclusions. It includes DFF2/4/8, EDFF2/4/8, SDFF2/4/8, MUX8, clock cells,
+and the physical-only families. It runs MBIT banking immediately after Yosys
+synthesis and removes Magic, KLayout, Netgen, OpenRCX, and GDS signoff steps
+because EDU14 has no corresponding manufacturing views or rule decks.
+
+Validate the full-Liberty and MBIT path with Yosys 0.72:
+
+```sh
+python3 scripts/check_librelane_mbit.py --yosys "$(command -v yosys)"
+```

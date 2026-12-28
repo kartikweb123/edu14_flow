@@ -1,0 +1,23 @@
+{
+    "meta": {
+        "version": 2,
+        "flow": "Edu14"
+    },
+    "PDK": "edu14",
+    "STD_CELL_LIBRARY": "edu14_sc",
+    "DESIGN_NAME": "edu14_smoke",
+    "VERILOG_FILES": "dir::src/edu14_smoke.v",
+    "CLOCK_PORT": "clk",
+    "CLOCK_PERIOD": 5.0,
+    "VDD_NETS": ["VDD"],
+    "GND_NETS": ["VSS"],
+    "FP_SIZING": "relative",
+    "FP_CORE_UTIL": 35.0,
+    "FP_ASPECT_RATIO": 1.0,
+    "PL_TARGET_DENSITY_PCT": 45.0,
+    "RUN_LINTER": false,
+    "RUN_ANTENNA_REPAIR": false,
+    "EDU14_MBIT_ENABLED": true,
+    "EDU14_MBIT_MAX_WIDTH": 8,
+    "EDU14_MBIT_FLOP_CELLS": ["DFF_X1", "EDFF_X1"]
+}
