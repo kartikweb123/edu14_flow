@@ -1,0 +1,52 @@
+{
+    "meta": {
+        "version": 2,
+        "flow": "Edu14"
+    },
+    "PDK": "edu14",
+    "STD_CELL_LIBRARY": "edu14_sc",
+    "DESIGN_NAME": "edu14_sram_demo",
+    "VERILOG_FILES": "dir::src/edu14_sram_demo.v",
+    "CLOCK_PORT": "clk",
+    "CLOCK_PERIOD": 5.0,
+    "VDD_NETS": ["VDD"],
+    "GND_NETS": ["VSS"],
+    "FP_SIZING": "absolute",
+    "DIE_AREA": [0.0, 0.0, 100.0, 100.0],
+    "PL_TARGET_DENSITY_PCT": 20.0,
+    "RUN_LINTER": false,
+    "RUN_ANTENNA_REPAIR": false,
+    "MACROS": {
+        "SRAM_256X8": {
+            "instances": {
+                "u_sram": {
+                    "location": [20.0, 20.0],
+                    "orientation": "N"
+                }
+            },
+            "gds": [
+                "pdk_dir::libs.ref/edu14_sram/gds/SRAM_256X8.gds"
+            ],
+            "lef": [
+                "pdk_dir::libs.ref/edu14_sram/lef/SRAM_256X8.lef"
+            ],
+            "vh": [
+                "pdk_dir::libs.ref/edu14_sram/verilog/SRAM_256X8.vh"
+            ],
+            "lib": {
+                "tt_025C_0v80": [
+                    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_256X8__tt_025C_0v80.lib"
+                ],
+                "ss_125C_0v72": [
+                    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_256X8__ss_125C_0v72.lib"
+                ],
+                "ff_m40C_0v88": [
+                    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_256X8__ff_m40C_0v88.lib"
+                ]
+            },
+            "spef": {},
+            "spice": [],
+            "sdf": {}
+        }
+    }
+}

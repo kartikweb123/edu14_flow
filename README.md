@@ -98,3 +98,18 @@ Validate the full-Liberty and MBIT path with Yosys 0.72:
 ```sh
 python3 scripts/check_librelane_mbit.py --yosys "$(command -v yosys)"
 ```
+
+An SRAM hard-macro example is provided in
+`examples/librelane_sram/config.json`. It instantiates and places one
+`SRAM_256X8` macro through LibreLane's `MACROS` configuration. The PDK
+provides LEF, timing, Verilog, and abstract GDS views for `SRAM_256X8`,
+`SRAM_512X8`, `SRAM_1024X8`, and `SRAM_1024X32` under
+`edu14/libs.ref/edu14_sram`.
+
+Validate the SRAM configuration, macro preservation through synthesis, and
+OpenSTA linking after the PDK build:
+
+```sh
+python3 scripts/check_librelane_sram.py \
+  --yosys "$(command -v yosys)" --opensta "$(command -v sta)"
+```
