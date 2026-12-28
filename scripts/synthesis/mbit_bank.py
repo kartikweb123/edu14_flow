@@ -181,11 +181,30 @@ def make_bank(
             if value:
                 connections[supply] = list(value)
 
-    instance = f"qflow_mbit_{serial:06d}"
+    for pin, port in ports.items():
+        if (
+            pin in connections
+            or pin in ("D", "Q", "CLK", "VDD", "VSS")
+            or port["direction"] != "input"
+        ):
+            continue
+
+        values = {
+            tuple(member["cell"]["connections"].get(pin, []))
+            for member in members
+        }
+
+        if len(values) == 1:
+            value = next(iter(values))
+            if value:
+                connections[pin] = list(value)
+
+    prefix = interface["name"].split("_", 1)[0]
+    instance = f"qflow_mbit_{prefix}_{serial:06d}"
 
     while instance in module["cells"]:
         serial += 1
-        instance = f"qflow_mbit_{serial:06d}"
+        instance = f"qflow_mbit_{prefix}_{serial:06d}"
 
     module["cells"][instance] = {
         "hide_name": 0,
@@ -262,7 +281,11 @@ def bank_module(module, modules, flop_cell, interfaces):
             used.add(member["q"])
 
         banks.append({
-            "instance": f"qflow_mbit_{instance_serial:06d}",
+            "instance": (
+                f"qflow_mbit_"
+                f"{interface['name'].split('_', 1)[0]}_"
+                f"{instance_serial:06d}"
+            ),
             "type": interface["name"],
             "bus": bus,
             "members": [member["name"] for member in members],
@@ -336,7 +359,17 @@ def main():
     parser.add_argument("--output-verilog", type=Path, required=True)
     parser.add_argument("--liberty", type=Path, required=True)
     parser.add_argument("--top", required=True)
-    parser.add_argument("--flop-cell", default="DFF_X1")
+    parser.add_argument(
+        "--flop-cell",
+        action="append",
+        dest="flop_cells",
+        help="Single-bit flop type; may be repeated",
+    )
+    parser.add_argument(
+        "--flop-cells",
+        dest="flop_cells_csv",
+        help="Comma- or space-separated single-bit flop types",
+    )
     parser.add_argument("--max-width", type=int, default=4)
     parser.add_argument("--yosys", default="yosys")
     parser.add_argument("--work-dir", type=Path, required=True)
@@ -373,25 +406,49 @@ def main():
         for size in (8, 4, 2)
         if size <= args.max_width
     ]
-    candidates = bank_cell_names(args.flop_cell, sizes)
-    interfaces = {}
-
-    for size, cell_type in candidates.items():
-        interface = discover_interface(
-            modules,
-            cell_type,
-            size,
-        )
-        if interface:
-            interfaces[size] = interface
-
     module = modules[args.top]
-    banks, original_bits = bank_module(
-        module,
-        modules,
-        args.flop_cell,
-        interfaces,
-    )
+    flop_cells = list(args.flop_cells or [])
+    if args.flop_cells_csv:
+        flop_cells.extend(
+            cell
+            for cell in re.split(
+                r"[\s,]+",
+                args.flop_cells_csv.strip(),
+            )
+            if cell
+        )
+    flop_cells = list(dict.fromkeys(
+        flop_cells or ["DFF_X1"]
+    ))
+    banks = []
+    original_bits = 0
+    available_banks = {}
+
+    for flop_cell in flop_cells:
+        candidates = bank_cell_names(flop_cell, sizes)
+        interfaces = {}
+
+        for size, cell_type in candidates.items():
+            interface = discover_interface(
+                modules,
+                cell_type,
+                size,
+            )
+            if interface:
+                interfaces[size] = interface
+
+        family_banks, family_bits = bank_module(
+            module,
+            modules,
+            flop_cell,
+            interfaces,
+        )
+        banks.extend(family_banks)
+        original_bits += family_bits
+        available_banks[flop_cell] = {
+            str(size): interface["name"]
+            for size, interface in sorted(interfaces.items())
+        }
 
     banked_bits = sum(bank["width"] for bank in banks)
     counts = Counter(
@@ -407,11 +464,8 @@ def main():
 
     report = {
         "top": args.top,
-        "flop_cell": args.flop_cell,
-        "available_banks": {
-            str(size): interface["name"]
-            for size, interface in sorted(interfaces.items())
-        },
+        "flop_cells": flop_cells,
+        "available_banks": available_banks,
         "original_single_bit_flops": original_bits,
         "banked_bits": banked_bits,
         "banks": len(banks),
