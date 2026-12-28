@@ -4,6 +4,7 @@
 import argparse
 import json
 import subprocess
+import tomllib
 from pathlib import Path
 
 
@@ -68,6 +69,32 @@ def main():
         raise RuntimeError("SRAM example lacks the macro PDN connection hook")
     if config.get("PDN_HORIZONTAL_HALO") != 0 or config.get("PDN_VERTICAL_HALO") != 0:
         raise RuntimeError("SRAM example must use zero PDN macro halos")
+
+    region_ref = config.get("EDU14_REGION_CONFIG")
+    if not region_ref:
+        raise RuntimeError("SRAM example does not configure placement regions")
+    region_path = resolve_path(region_ref, pdk_root)
+    if not region_path.is_file():
+        raise RuntimeError(f"SRAM region config missing: {region_path}")
+    with region_path.open("rb") as region_file:
+        region_data = tomllib.load(region_file)
+    regions = region_data.get("regions")
+    if regions is None:
+        placement = region_data.get("placement")
+        regions = (
+            placement.get("regions")
+            if isinstance(placement, dict)
+            else None
+        )
+    if not isinstance(regions, list) or not regions:
+        raise RuntimeError("SRAM region config has no [[regions]] entries")
+    for region in regions:
+        if not region.get("bounds") or not (
+            region.get("cell_patterns") or region.get("instance_patterns")
+        ):
+            raise RuntimeError("SRAM region entry lacks bounds or selectors")
+        if region.get("type", "FENCE") not in {"FENCE", "GUIDE"}:
+            raise RuntimeError("SRAM region entry has an invalid type")
 
     for macro_name, macro in config["MACROS"].items():
         for field in ("gds", "lef", "vh"):
@@ -202,6 +229,7 @@ write_json "{mapped_json}"
 
     print("SRAM example   : edu14_sram_demo")
     print("Macro          : SRAM_256X8 (placed as u_sram)")
+    print(f"Region config  : {region_path}")
     print(f"Yosys check    : {'passed' if args.yosys else 'skipped'}")
     print(f"OpenSTA check  : {'passed' if args.opensta else 'skipped'}")
     print("EDU14 LIBRELANE SRAM CHECK PASS")

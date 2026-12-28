@@ -3,7 +3,7 @@
 from librelane.flows import Flow
 from librelane.flows.classic import Classic
 
-from .steps import MbitBanking
+from .steps import MbitBanking, PlacementRegions
 
 
 @Flow.factory.register()
@@ -15,6 +15,9 @@ class Edu14(Classic):
     Substitutions = {
         # Bank mapped flops before static timing analysis and physical design.
         "+Checker.NetlistAssignStatements": MbitBanking,
+        # Apply sequential placement regions after macro placement and before
+        # the first global-placement pass.
+        "+Odb.ManualMacroPlacement": PlacementRegions,
         # EDU14 has no OpenRCX rules, transistor GDS, Magic technology,
         # KLayout DRC deck, antenna rules, or Netgen setup.
         "OpenROAD.RCX": None,

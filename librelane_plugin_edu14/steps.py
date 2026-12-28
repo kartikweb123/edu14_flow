@@ -10,8 +10,9 @@ from pathlib import Path
 
 from librelane.common import Path as LLPath
 from librelane.config import Variable
+from librelane.logging import info
 from librelane.state import DesignFormat, State
-from librelane.steps import Step, StepException
+from librelane.steps import OdbpyStep, Step, StepException
 
 
 def _default_mbit_bank_script() -> Path:
@@ -22,6 +23,16 @@ def _default_mbit_bank_script() -> Path:
         )
     )
     return repo_root / "scripts/synthesis/mbit_bank.py"
+
+
+def _default_region_script() -> Path:
+    repo_root = Path(
+        os.environ.get(
+            "EDU14_FLOW_ROOT",
+            Path(__file__).resolve().parents[1],
+        )
+    )
+    return repo_root / "scripts/physical/apply_placement_regions.py"
 
 
 @Step.factory.register()
@@ -176,3 +187,43 @@ class MbitBanking(Step):
         return {
             DesignFormat.NETLIST: LLPath(output_netlist),
         }, metrics
+
+
+@Step.factory.register()
+class PlacementRegions(OdbpyStep):
+    """Apply TOML-defined DEF placement regions before global placement."""
+
+    id = "Edu14.PlacementRegions"
+    name = "Placement Regions"
+    long_name = "DEF Placement Regions"
+
+    inputs = [DesignFormat.ODB]
+    outputs = [DesignFormat.ODB, DesignFormat.DEF]
+
+    config_vars = [
+        Variable(
+            "EDU14_REGION_CONFIG",
+            LLPath | None,
+            "Optional TOML file containing [[regions]] placement constraints.",
+        ),
+    ]
+
+    def get_script_path(self) -> str:
+        return str(_default_region_script())
+
+    def get_command(self) -> list[str]:
+        region_config = self.config["EDU14_REGION_CONFIG"]
+        assert region_config is not None
+        return super().get_command() + [
+            "--config",
+            str(region_config),
+        ]
+
+    def run(self, state_in: State, **kwargs) -> tuple[dict, dict]:
+        if self.config["EDU14_REGION_CONFIG"] is None:
+            info(
+                "'EDU14_REGION_CONFIG' is not set. "
+                f"Skipping '{self.id}'…"
+            )
+            return {}, {}
+        return super().run(state_in, **kwargs)

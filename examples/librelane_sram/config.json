@@ -14,6 +14,7 @@
     "FP_SIZING": "absolute",
     "DIE_AREA": [0.0, 0.0, 100.0, 100.0],
     "PL_TARGET_DENSITY_PCT": 20.0,
+    "EDU14_REGION_CONFIG": "dir::placement_regions.toml",
     "RUN_LINTER": false,
     "RUN_ANTENNA_REPAIR": false,
     "PDN_MACRO_CONNECTIONS": [

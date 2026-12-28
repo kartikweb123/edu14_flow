@@ -76,9 +76,9 @@ provide GDS, LVS, antenna, IR-drop, and EM signoff.
 ## LibreLane
 
 The full-time implementation flow targets LibreLane 3.1.x. It is exposed to
-LibreLane as the `Edu14` flow and `Edu14.MbitBanking` step in the
-`librelane_plugin_edu14` package. Put this repository on `PYTHONPATH` so
-LibreLane discovers the plugin:
+LibreLane as the `Edu14` flow with the `Edu14.MbitBanking` and
+`Edu14.PlacementRegions` steps in the `librelane_plugin_edu14` package. Put this
+repository on `PYTHONPATH` so LibreLane discovers the plugin:
 
 ```sh
 cd ~/pdk/edu14_flow
@@ -115,3 +115,45 @@ OpenSTA linking after the PDK build:
 python3 scripts/check_librelane_sram.py \
   --yosys "$(command -v yosys)" --opensta "$(command -v sta)"
 ```
+
+### Placement regions
+
+LibreLane does not natively load TOML files or import DEF `REGIONS` constraints
+for placement. The EDU14 plugin adds `Edu14.PlacementRegions`, which reads a
+TOML file and creates the corresponding OpenROAD `dbRegion` and placement
+`dbGroup` objects before the first global-placement pass. The resulting DEF
+contains both standard `REGIONS` and `GROUPS` sections.
+
+Set the region file in the LibreLane JSON configuration:
+
+```json
+"EDU14_REGION_CONFIG": "dir::placement_regions.toml"
+```
+
+The TOML file uses die coordinates in microns, matching DEF region bounds:
+
+```toml
+[[regions]]
+name = "sequentials_east"
+type = "FENCE"
+bounds = [40.0, 35.0, 65.0, 60.0]
+cell_patterns = ["DFF*", "EDFF*", "SDFF*"]
+```
+
+`bounds` accepts either one `[x1, y1, x2, y2]` box or a list of boxes for a
+non-rectangular region. `cell_patterns` matches cell master names and
+`instance_patterns` matches instance names using shell-style wildcards. When
+both selectors are present, an instance must match both. A region that matches
+no instances is an error, and two regions may not claim the same instance.
+
+`type = "FENCE"` is the default and emits `+ TYPE FENCE`; it keeps the selected
+instances inside the bounds and excludes unassigned movable cells from them.
+`type = "GUIDE"` emits `+ TYPE GUIDE`. OpenROAD 26.4's GPL still models region
+groups as placement-constrained subregions, so use `FENCE` when containment
+must be guaranteed.
+
+The bounds can also be placed inside a project TOML under
+`[[placement.regions]]`; either top-level `[[regions]]` or
+`[[placement.regions]]` is accepted. The SRAM example includes
+`examples/librelane_sram/placement_regions.toml` and keeps all EDU14 sequential
+families inside its bounds.

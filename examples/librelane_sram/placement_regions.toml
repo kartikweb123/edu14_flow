@@ -1,0 +1,9 @@
+# Placement region coordinates are in microns in the DEF/DIE coordinate space.
+# Both bound fields and selectors use the same region syntax as DEF REGIONS:
+# FENCE is a hard placement region; GUIDE is recorded as + TYPE GUIDE.
+[[regions]]
+name = "sequentials_east"
+type = "FENCE"
+bounds = [40.0, 35.0, 65.0, 60.0]
+cell_patterns = ["DFF*", "EDFF*", "SDFF*"]
+# instance_patterns = ["u_core/*"]  # optional; intersects cell_patterns
