@@ -408,7 +408,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-verilog", type=Path, required=True)
     parser.add_argument("--output-verilog", type=Path, required=True)
-    parser.add_argument("--liberty", type=Path, required=True)
+    parser.add_argument(
+        "--liberty",
+        type=Path,
+        action="append",
+        required=True,
+        help="Liberty file; may be repeated for macro libraries",
+    )
     parser.add_argument("--top", required=True)
     parser.add_argument(
         "--flop-cell",
@@ -456,9 +462,13 @@ def main():
     read_script = work / "mbit_read.ys"
     write_script = work / "mbit_write.ys"
 
+    liberty_reads = "".join(
+        f'read_liberty -lib "{liberty}"\n'
+        for liberty in args.liberty
+    )
     read_script.write_text(
-        f'read_liberty -lib "{args.liberty}"\n'
-        f'read_verilog "{args.input_verilog}"\n'
+        liberty_reads
+        + f'read_verilog "{args.input_verilog}"\n'
         f"hierarchy -check -top {args.top}\n"
         f'write_json "{raw_json}"\n'
     )
@@ -581,7 +591,7 @@ def main():
 
     write_script.write_text(
         f'read_json "{banked_json}"\n'
-        f'read_liberty -lib "{args.liberty}"\n'
+        f'{liberty_reads}'
         f"hierarchy -check -top {args.top}\n"
         "write_verilog -noattr -noexpr -nodec "
         f'"{args.output_verilog}"\n'
