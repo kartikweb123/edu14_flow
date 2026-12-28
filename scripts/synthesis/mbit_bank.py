@@ -2,6 +2,8 @@
 """Bank single-bit flip-flops into available multi-bit Qflow cells."""
 
 import argparse
+import copy
+import fnmatch
 import json
 import re
 import subprocess
@@ -353,6 +355,55 @@ def bank_module(module, modules, flop_cell, interfaces):
     return banks, original_bits
 
 
+def split_patterns(values):
+    result = []
+
+    for value in values:
+        result.extend(
+            part
+            for part in re.split(r"[\s,]+", value.strip())
+            if part
+        )
+
+    return result
+
+
+def apply_debank(module, banks, original_cells, rules):
+    active = []
+    removed = []
+
+    for bank in banks:
+        matches = (
+            any(
+                fnmatch.fnmatchcase(bank["type"], pattern)
+                for pattern in rules["types"]
+            )
+            or any(
+                fnmatch.fnmatchcase(bank["bus"], pattern)
+                for pattern in rules["buses"]
+            )
+            or any(
+                fnmatch.fnmatchcase(bank["instance"], pattern)
+                for pattern in rules["instances"]
+            )
+        )
+
+        if not matches:
+            active.append(bank)
+            continue
+
+        del module["cells"][bank["instance"]]
+
+        for name in bank["members"]:
+            module["cells"][name] = copy.deepcopy(
+                original_cells[name]
+            )
+
+        removed.append(bank)
+
+    return active, removed
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-verilog", type=Path, required=True)
@@ -369,6 +420,24 @@ def main():
         "--flop-cells",
         dest="flop_cells_csv",
         help="Comma- or space-separated single-bit flop types",
+    )
+    parser.add_argument(
+        "--debank-types",
+        action="append",
+        default=[],
+        help="Bank cell type patterns to expand back to single-bit cells",
+    )
+    parser.add_argument(
+        "--debank-buses",
+        action="append",
+        default=[],
+        help="Source bus patterns to debank",
+    )
+    parser.add_argument(
+        "--debank-instances",
+        action="append",
+        default=[],
+        help="Generated bank instance patterns to debank",
     )
     parser.add_argument("--max-width", type=int, default=4)
     parser.add_argument("--yosys", default="yosys")
@@ -407,6 +476,10 @@ def main():
         if size <= args.max_width
     ]
     module = modules[args.top]
+    original_cells = {
+        name: copy.deepcopy(cell)
+        for name, cell in module["cells"].items()
+    }
     flop_cells = list(args.flop_cells or [])
     if args.flop_cells_csv:
         flop_cells.extend(
@@ -450,6 +523,19 @@ def main():
             for size, interface in sorted(interfaces.items())
         }
 
+    debank_rules = {
+        "types": split_patterns(args.debank_types),
+        "buses": split_patterns(args.debank_buses),
+        "instances": split_patterns(args.debank_instances),
+    }
+    original_bank_count = len(banks)
+    banks, debanked = apply_debank(
+        module,
+        banks,
+        original_cells,
+        debank_rules,
+    )
+
     banked_bits = sum(bank["width"] for bank in banks)
     counts = Counter(
         cell["type"] for cell in module["cells"].values()
@@ -468,8 +554,12 @@ def main():
         "available_banks": available_banks,
         "original_single_bit_flops": original_bits,
         "banked_bits": banked_bits,
+        "banks_created": original_bank_count,
         "banks": len(banks),
         "banks_detail": banks,
+        "banks_debanked": len(debanked),
+        "banks_debanked_detail": debanked,
+        "debank_rules": debank_rules,
         "clock_sink_reduction_percent": reduction,
         "cell_distribution": dict(sorted(counts.items())),
     }
@@ -479,6 +569,7 @@ def main():
     print(f"Single-bit flops: {original_bits}")
     print(f"Banked bits: {banked_bits}")
     print(f"Banks created: {len(banks)}")
+    print(f"Banks debanked: {len(debanked)}")
     print(f"Clock sink reduction: {reduction:.2f}%")
 
     if not banks:
