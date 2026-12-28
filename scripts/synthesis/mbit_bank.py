@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bank single-bit flip-flops into available multi-bit Qflow cells."""
+"""Bank single-bit flip-flops into available multi-bit EDU14 cells."""
 
 import argparse
 import copy
@@ -202,11 +202,11 @@ def make_bank(
                 connections[pin] = list(value)
 
     prefix = interface["name"].split("_", 1)[0]
-    instance = f"qflow_mbit_{prefix}_{serial:06d}"
+    instance = f"edu14_mbit_{prefix}_{serial:06d}"
 
     while instance in module["cells"]:
         serial += 1
-        instance = f"qflow_mbit_{prefix}_{serial:06d}"
+        instance = f"edu14_mbit_{prefix}_{serial:06d}"
 
     module["cells"][instance] = {
         "hide_name": 0,
@@ -284,7 +284,7 @@ def bank_module(module, modules, flop_cell, interfaces):
 
         banks.append({
             "instance": (
-                f"qflow_mbit_"
+                f"edu14_mbit_"
                 f"{interface['name'].split('_', 1)[0]}_"
                 f"{instance_serial:06d}"
             ),
