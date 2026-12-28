@@ -8,6 +8,7 @@ module edu14_sram_demo (
     output wire [7:0] rdata
 );
     wire [7:0] sram_q;
+    reg [7:0] mask_q;
 
     SRAM_256X8 u_sram (
         .CLK(clk),
@@ -18,5 +19,8 @@ module edu14_sram_demo (
         .Q(sram_q)
     );
 
-    assign rdata = sram_q ^ xor_mask;
+    always @(posedge clk)
+        mask_q <= xor_mask;
+
+    assign rdata = sram_q ^ mask_q;
 endmodule

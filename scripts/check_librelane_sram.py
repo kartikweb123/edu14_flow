@@ -126,6 +126,44 @@ write_json "{mapped_json}"
                     f"u_sram/{port}: expected {width} connection bits"
                 )
 
+        banked = output / "edu14_sram_demo.mbit.v"
+        mbit_report = output / "edu14_sram_demo.mbit.json"
+        mbit_script = FLOW_ROOT / "scripts/synthesis/mbit_bank.py"
+        run(
+            [
+                "python3",
+                str(mbit_script),
+                "--input-verilog",
+                str(mapped),
+                "--output-verilog",
+                str(banked),
+                "--liberty",
+                str(std_lib),
+                "--liberty",
+                str(sram_lib),
+                "--top",
+                "edu14_sram_demo",
+                "--flop-cells",
+                "DFF_X1,EDFF_X1",
+                "--max-width",
+                "8",
+                "--yosys",
+                args.yosys,
+                "--work-dir",
+                str(output / "mbit_work"),
+                "--report",
+                str(mbit_report),
+            ],
+            output,
+            "MBIT banking failed on the SRAM macro netlist",
+        )
+        report_data = json.loads(mbit_report.read_text())
+        if report_data["cell_distribution"].get("DFF8_X1") != 1:
+            raise RuntimeError("SRAM example register was not banked to DFF8_X1")
+        banked_text = banked.read_text()
+        if "SRAM_256X8 u_sram" not in banked_text:
+            raise RuntimeError("MBIT banking dropped the SRAM instance")
+
     if args.opensta:
         if not args.yosys:
             raise RuntimeError("--opensta validation requires --yosys")
@@ -137,11 +175,11 @@ write_json "{mapped_json}"
             config["MACROS"]["SRAM_256X8"]["lib"]["tt_025C_0v80"][0],
             pdk_root,
         )
-        mapped = output / "edu14_sram_demo.mapped.v"
+        banked = output / "edu14_sram_demo.mbit.v"
         sta_script = (
             f"read_liberty {std_lib}\n"
             f"read_liberty {sram_lib}\n"
-            f"read_verilog {mapped}\n"
+            f"read_verilog {banked}\n"
             "link_design edu14_sram_demo\n"
         )
         process = subprocess.run(

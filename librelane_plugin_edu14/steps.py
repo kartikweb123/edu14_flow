@@ -106,6 +106,14 @@ class MbitBanking(Step):
             self.config["CELL_LIBS"],
             self.config.get("SYNTH_CORNER"),
         )
+        libs.extend(
+            self.toolbox.get_macro_views(
+                self.config,
+                DesignFormat.LIB,
+                self.config.get("SYNTH_CORNER"),
+            )
+        )
+        libs = list(dict.fromkeys(libs))
         if not libs:
             raise StepException(
                 "No EDU14 Liberty file matched the synthesis corner"
