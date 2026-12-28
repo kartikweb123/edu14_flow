@@ -157,3 +157,48 @@ The bounds can also be placed inside a project TOML under
 `[[placement.regions]]` is accepted. The SRAM example includes
 `examples/librelane_sram/placement_regions.toml` and keeps all EDU14 sequential
 families inside its bounds.
+
+### Asynchronous FIFO
+
+`examples/librelane_async_fifo` is a complete two-clock design with an 8 ns
+`wclk` write domain and an independent 13 ns `rclk` read domain. Because EDU14
+SRAMs are single-port, single-clock macros, the FIFO gives each domain its own
+`SRAM_256X8` (`u_wmem` and `u_rmem`) and transfers completed entries in order
+with a two-phase request/acknowledge handshake. The handshake data and toggle
+are protected with two-flop synchronizers, and full detection uses Gray-coded
+pointers. Throughput is intentionally below one word per cycle because each
+single-port SRAM transfer completes one word per handshake.
+
+The flow produces two clock trees, one per domain, and applies these timing
+bounds in `constraints/async_fifo.sdc`:
+
+- `set_clock_groups -asynchronous` between `wclk` and `rclk`.
+- Domain-specific input and output delays for write and read interfaces.
+- Explicit 7.0 ns write-domain and 11.5 ns read-domain path bounds.
+- Maximum transition, capacitance, and fanout limits.
+- Three-corner STA guardbands in `constraints/corner_bounds.tcl`.
+
+The existing MBIT step banks all 80 single-bit pointer, synchronizer, and
+handshake registers into 12 EDU14 MBIT macros. Simulate the RTL with Icarus
+Verilog:
+
+```sh
+python3 scripts/check_librelane_async_fifo.py \
+  --iverilog "$(command -v iverilog)"
+```
+
+Run the full two-clock implementation flow:
+
+```sh
+PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" \
+  librelane --manual-pdk --pdk-root "$HOME/pdk" -p edu14 -s edu14_sc \
+  examples/librelane_async_fifo/config.json
+```
+
+Validate the simulation and a completed routed run together:
+
+```sh
+python3 scripts/check_librelane_async_fifo.py \
+  --iverilog "$(command -v iverilog)" \
+  --run-dir examples/librelane_async_fifo/runs/async_fifo_full
+```
