@@ -16,6 +16,11 @@
     "PL_TARGET_DENSITY_PCT": 20.0,
     "RUN_LINTER": false,
     "RUN_ANTENNA_REPAIR": false,
+    "PDN_MACRO_CONNECTIONS": [
+        "u_sram VDD VSS VDD VSS"
+    ],
+    "PDN_HORIZONTAL_HALO": 0.0,
+    "PDN_VERTICAL_HALO": 0.0,
     "MACROS": {
         "SRAM_256X8": {
             "instances": {

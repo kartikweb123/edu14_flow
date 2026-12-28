@@ -104,7 +104,9 @@ An SRAM hard-macro example is provided in
 `SRAM_256X8` macro through LibreLane's `MACROS` configuration. The PDK
 provides LEF, timing, Verilog, and abstract GDS views for `SRAM_256X8`,
 `SRAM_512X8`, `SRAM_1024X8`, and `SRAM_1024X32` under
-`edu14/libs.ref/edu14_sram`.
+`edu14/libs.ref/edu14_sram`. The example connects the macro through
+`PDN_MACRO_CONNECTIONS` and uses zero PDN halos so the core power stripes reach
+the SRAM's met4/met5 power straps.
 
 Validate the SRAM configuration, macro preservation through synthesis, and
 OpenSTA linking after the PDK build:

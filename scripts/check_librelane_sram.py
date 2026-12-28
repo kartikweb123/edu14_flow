@@ -63,6 +63,11 @@ def main():
         raise RuntimeError("Unexpected SRAM example top module")
     if config["MACROS"]["SRAM_256X8"]["instances"].get("u_sram") is None:
         raise RuntimeError("SRAM example does not place u_sram")
+    hooks = config.get("PDN_MACRO_CONNECTIONS") or []
+    if "u_sram VDD VSS VDD VSS" not in hooks:
+        raise RuntimeError("SRAM example lacks the macro PDN connection hook")
+    if config.get("PDN_HORIZONTAL_HALO") != 0 or config.get("PDN_VERTICAL_HALO") != 0:
+        raise RuntimeError("SRAM example must use zero PDN macro halos")
 
     for macro_name, macro in config["MACROS"].items():
         for field in ("gds", "lef", "vh"):
