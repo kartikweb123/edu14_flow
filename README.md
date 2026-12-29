@@ -102,6 +102,80 @@ nix-shell shell.nix
 Run `librelane --smoke-test` once inside the environment to verify the
 installation.
 
+### Windows Subsystem for Linux (WSL)
+
+This project works on **WSL2**, which LibreLane requires. WSL1 is not
+supported. Ubuntu 22.04 or newer is the recommended distribution.
+
+From Windows PowerShell, verify the distribution is WSL version 2:
+
+```powershell
+wsl --list --verbose
+```
+
+The `VERSION` column for Ubuntu must be `2`. If systemd is not enabled in
+WSL, set the following in `/etc/wsl.conf`:
+
+```ini
+[boot]
+systemd=true
+```
+
+Then restart WSL from PowerShell:
+
+```powershell
+wsl --shutdown
+```
+
+Install Nix inside Ubuntu with the official Nix installer and the LibreLane
+binary cache. Do not install Nix from `apt`:
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL https://artifacts.nixos.org/nix-installer | \
+  sh -s -- install --no-confirm --extra-conf "
+    extra-substituters = https://nix-cache.fossi-foundation.org
+    extra-trusted-public-keys = nix-cache.fossi-foundation.org:3+K59iFwXqKsL7BNu6Guy0v+uTlwsxYQxjspXzqLYQs=
+    extra-experimental-features = nix-command flakes
+"
+```
+
+Close and reopen the WSL terminal after Nix is installed, then enable the Nix
+daemon socket:
+
+```sh
+sudo systemctl enable --now nix-daemon.socket
+```
+
+Keep all repositories on the Linux filesystem, for example under `~/pdk`, and
+do not work from `/mnt/c` or another Windows-mounted path. Paths under `/mnt/c`
+are much slower, do not preserve all POSIX behavior expected by Nix and shell
+scripts, and can cause symlink, permission, and line-ending problems.
+
+Clone the EDU14 repositories and pinned LibreLane release inside WSL:
+
+```sh
+mkdir -p "$HOME/pdk"
+git clone https://github.com/kartikweb123/edu14.git "$HOME/pdk/edu14"
+git clone https://github.com/kartikweb123/edu14_flow.git "$HOME/pdk/edu14_flow"
+git clone --branch 3.1.1 --depth 1 \
+  https://github.com/librelane/librelane.git "$HOME/pdk/librelane"
+
+cd "$HOME/pdk/librelane"
+nix --extra-experimental-features "nix-command flakes" \
+  develop --command bash
+```
+
+If any repository was checked out on Windows, use LF line endings:
+
+```sh
+git config --global core.autocrlf input
+```
+
+Run the flow headlessly inside WSL. A WSL kernel is a real Linux kernel, so
+Yosys, OpenROAD, OpenSTA, Icarus Verilog, and the EDU14 scripts execute
+natively. KLayout GUI use requires WSLg, but the implementation flow itself is
+headless.
+
 Set up the project in that shell:
 
 ```sh
