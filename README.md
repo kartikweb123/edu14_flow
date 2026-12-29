@@ -752,6 +752,11 @@ at the end of this file to print every variable supported by the active flow.
 
 #### MBIT banking (`Edu14.MbitBanking`)
 
+`Edu14.MbitBanking` runs after Yosys mapping and replaces eligible single-bit
+flip-flops with wider DFF2/4/8 or EDFF2/4/8 cells before placement. Banking
+keeps the original data and output nets, shares the clock pin across the bank,
+and reduces the number of sequential-cell instances and clock sinks.
+
 | Setting | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `EDU14_MBIT_ENABLED` | bool | `true` | Enable MBIT banking |
@@ -763,8 +768,51 @@ at the end of this file to print every variable supported by the active flow.
 | `EDU14_MBIT_YOSYS` | string | `yosys` | Yosys executable |
 | `EDU14_MBIT_BANK_SCRIPT` | path or null | `null` | Override the banking script |
 
-The step writes `mbit_report.json` and emits metrics for original single-bit
-flops, banked bits, bank count, and clock-sink reduction.
+Example TOML configuration:
+
+```toml
+[librelane]
+edu14_mbit_enabled = true
+edu14_mbit_max_width = 8
+edu14_mbit_flop_cells = ["DFF_X1", "EDFF_X1"]
+edu14_mbit_debank_types = ["EDFF8_X1"]
+edu14_mbit_debank_buses = ["debug_*"]
+edu14_mbit_debank_instances = ["edu14_mbit_DFF2_00000?"]
+```
+
+The generator derives wider cell names from each eligible master. With a
+maximum width of 8, `DFF_X1` can become `DFF2_X1`, `DFF4_X1`, or `DFF8_X1`,
+and `EDFF_X1` can become `EDFF2_X1`, `EDFF4_X1`, or `EDFF8_X1`. Widths are
+tried from largest to smallest. Contiguous bits belonging to the same source
+bus and clock are grouped first; remaining compatible flops sharing a clock
+are grouped by sorted instance name. Generated banks are named
+`edu14_mbit_<family><width>_<serial>`, for example
+`edu14_mbit_DFF8_000001`.
+
+Debanking runs after banking and restores the original single-bit instances.
+A generated bank is removed if any entry in any debank list matches it:
+
+- `EDU14_MBIT_DEBANK_TYPES` matches the generated bank cell type, such as
+  `DFF8_X1` or `EDFF4_X1`.
+- `EDU14_MBIT_DEBANK_BUSES` matches the source register-bus name recorded for
+  the bank, such as `q_en`.
+- `EDU14_MBIT_DEBANK_INSTANCES` matches the generated bank instance name, such
+  as `edu14_mbit_DFF8_000001`.
+
+All three lists use case-sensitive shell-style `fnmatch` wildcards (`*`, `?`,
+and `[seq]`), not regular expressions. A bank matching a type, bus, or
+instance pattern is restored in full; individual bits are never debanked.
+The current implementation has no regex selector for original single-bit
+instance names. `EDU14_MBIT_FLOP_CELLS` is a global master-cell allow-list, and
+the debank lists can only exclude banks after they have been generated.
+
+The step writes `mbit_report.json` under `06-edu14-mbitbanking/`. Important
+report fields are `original_single_bit_flops`, `banked_bits`,
+`banks_created`, `banks`, `banks_detail`, `banks_debanked`,
+`banks_debanked_detail`, `debank_rules`, `clock_sink_reduction_percent`, and
+`cell_distribution`. The flow exposes `mbit__original_single_bit_flops`,
+`mbit__banked_bits`, `mbit__banks__count`, and
+`mbit__clock_sink_reduction` as metrics.
 
 #### Placement regions (`Edu14.PlacementRegions`)
 
@@ -1093,8 +1141,8 @@ python3 "$EDU14_FLOW_ROOT/scripts/physical/probe_flop_sizing.py"
 
 ### `mbit_bank.py` command-line reference
 
-This is the standalone MBIT engine used by both the LibreLane plugin and the
-legacy transform flow:
+This is the standalone MBIT engine invoked by `Edu14.MbitBanking`. It can also
+be run directly on a mapped Yosys netlist:
 
 ```sh
 python3 scripts/synthesis/mbit_bank.py \
@@ -1118,12 +1166,17 @@ python3 scripts/synthesis/mbit_bank.py \
 | `--flop-cell` | no, repeatable | — | Single-bit flop type to bank |
 | `--flop-cells` | no | — | Comma/space-separated flop types; combined with `--flop-cell` |
 | `--max-width` | no | `4` | `2`, `4`, or `8` |
-| `--debank-types` | no, repeatable | none | Bank cell-name wildcards to expand |
-| `--debank-buses` | no, repeatable | none | Source bus wildcards to keep single-bit |
-| `--debank-instances` | no, repeatable | none | Bank-instance wildcards to expand |
+| `--debank-types` | no, repeatable | none | Case-sensitive glob patterns matching generated bank cell types |
+| `--debank-buses` | no, repeatable | none | Case-sensitive glob patterns matching source bus names |
+| `--debank-instances` | no, repeatable | none | Case-sensitive glob patterns matching generated bank instance names |
 | `--yosys` | no | `yosys` | Yosys executable |
 | `--work-dir` | yes | — | Work directory for generated Yosys scripts/JSON |
 | `--report` | yes | — | JSON report output |
+
+Debank options use `fnmatch` wildcards and are ORed together. Any match
+restores all member flops of that bank to their original single-bit cells.
+They do not select original flops by regex; banking eligibility is controlled
+by `--flop-cell`/`--flop-cells`.
 
 ### Legacy `config/project.toml` reference
 
