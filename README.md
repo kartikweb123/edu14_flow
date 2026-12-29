@@ -364,7 +364,7 @@ librelane --manual-pdk --pdk-root "$PDK_ROOT" --pdk edu14 --scl edu14_sc \
 
 # Override settings for one run; values are JSON literals
 librelane --manual-pdk --pdk-root "$PDK_ROOT" --pdk edu14 --scl edu14_sc \
-  -c 'CLOCK_PERIOD=10.0' -c 'EDU14_MBIT_ENABLED=false' \
+  -c 'CLOCK_PERIOD=10.0' -c 'EDU14_MBIT_ENABLED=true' \
   examples/librelane_smoke/config.json
 ```
 
@@ -504,7 +504,9 @@ The `Edu14` flow is derived from `Classic`. Its active step sequence is:
 
 The flow adds `Edu14.MbitBanking` after `Checker.NetlistAssignStatements`,
 adds `Edu14.PlacementRegions` after `Odb.ManualMacroPlacement`, and appends
-`OpenROAD.STAMidPNR` after `OpenROAD.DetailedRouting`.
+`OpenROAD.STAMidPNR` after `OpenROAD.DetailedRouting`. `Edu14.MbitBanking` is
+disabled by default; enable it with `EDU14_MBIT_ENABLED=true` or
+`edu14_mbit_enabled = true` in TOML.
 
 Signoff steps removed from `Edu14` include `OpenROAD.RCX`,
 `OpenROAD.STAPostPNR`, `OpenROAD.IRDropReport`, `Magic.StreamOut`,
@@ -755,11 +757,12 @@ at the end of this file to print every variable supported by the active flow.
 `Edu14.MbitBanking` runs after Yosys mapping and replaces eligible single-bit
 flip-flops with wider DFF2/4/8 or EDFF2/4/8 cells before placement. Banking
 keeps the original data and output nets, shares the clock pin across the bank,
-and reduces the number of sequential-cell instances and clock sinks.
+and reduces the number of sequential-cell instances and clock sinks. Banking
+is disabled by default; set `EDU14_MBIT_ENABLED=true` to enable this step.
 
 | Setting | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `EDU14_MBIT_ENABLED` | bool | `true` | Enable MBIT banking |
+| `EDU14_MBIT_ENABLED` | bool | `false` | Enable MBIT banking |
 | `EDU14_MBIT_MAX_WIDTH` | int | `8` | Maximum bank width; must be `2`, `4`, or `8` |
 | `EDU14_MBIT_FLOP_CELLS` | list | `["DFF_X1", "EDFF_X1"]` | Single-bit cells eligible for banking |
 | `EDU14_MBIT_DEBANK_TYPES` | list or null | `null` | MBIT cell-name wildcards to expand back to single-bit cells |
@@ -783,10 +786,12 @@ edu14_mbit_debank_instances = ["edu14_mbit_DFF2_00000?"]
 The generator derives wider cell names from each eligible master. With a
 maximum width of 8, `DFF_X1` can become `DFF2_X1`, `DFF4_X1`, or `DFF8_X1`,
 and `EDFF_X1` can become `EDFF2_X1`, `EDFF4_X1`, or `EDFF8_X1`. Widths are
-tried from largest to smallest. Contiguous bits belonging to the same source
-bus and clock are grouped first; remaining compatible flops sharing a clock
-are grouped by sorted instance name. Generated banks are named
-`edu14_mbit_<family><width>_<serial>`, for example
+tried from largest to smallest. Only flops identified as part of a named bus
+are banked. The engine recognizes both packed vector nets (`q` with multiple
+bits) and scalarized bus bits (`q[0]`, `q[1]`, ...) by their common base name,
+then groups compatible bits on the same clock. Ordinary scalar flops and
+unnamed flops remain single-bit even when they share a clock. Generated banks
+are named `edu14_mbit_<family><width>_<serial>`, for example
 `edu14_mbit_DFF8_000001`.
 
 Debanking runs after banking and restores the original single-bit instances.
@@ -934,7 +939,7 @@ overrides. For a full-flow check, use `final/metrics.json` and
 | Command | Options | What it validates |
 | --- | --- | --- |
 | `python3 scripts/toml_to_librelane.py` | `INPUT...`, `-o/--output`, `--check` | TOML-to-JSON translation and stale generated JSON |
-| `python3 scripts/check_librelane_mbit.py` | `--yosys` (default `yosys`), `--pdk-root` (default sibling `edu14`), `--output` (default `build/librelane_mbit`) | Full-Liberty Yosys/ABC mapping and MBIT widths 2/4/8 |
+| `python3 scripts/check_librelane_mbit.py` | `--yosys` (default `yosys`), `--pdk-root` (default sibling `edu14`), `--output` (default `build/librelane_mbit`) | Full-Liberty Yosys/ABC mapping, MBIT widths 2/4/8, named-bus-only grouping, and scalar-flop retention |
 | `python3 scripts/check_librelane_sram.py` | `--yosys`, `--opensta`, `--pdk-root`, `--output` (default `build/librelane_sram`) | SRAM config/TOML sync, region file, macro paths, macro preservation, Yosys/OpenSTA linking |
 | `python3 scripts/check_librelane_async_fifo.py` | `--iverilog`, `--run-dir`, `--output` (default `build/librelane_async_fifo`) | Async FIFO config/TOML sync, simulation, two SRAMs, MBIT banking, routed metrics |
 | `python3 scripts/check_librelane_sram.py --help` | — | Prints all current options |

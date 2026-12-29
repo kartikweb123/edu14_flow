@@ -50,8 +50,8 @@ class MbitBanking(Step):
         Variable(
             "EDU14_MBIT_ENABLED",
             bool,
-            "Enable EDU14 multi-bit flip-flop banking.",
-            default=True,
+            "Enable EDU14 multi-bit flip-flop banking (disabled by default).",
+            default=False,
         ),
         Variable(
             "EDU14_MBIT_MAX_WIDTH",

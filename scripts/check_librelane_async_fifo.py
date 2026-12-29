@@ -170,9 +170,9 @@ def validate_run(run_dir):
             raise RuntimeError(f"Negative hold slack at {corner}: {hold}")
 
     mbit = json.loads(mbit_path.read_text())
-    if mbit.get("banked_bits") != 80 or mbit.get("banks_created") != 12:
+    if mbit.get("banked_bits") != 64 or mbit.get("banks_created") != 10:
         raise RuntimeError(
-            "Expected 80 MBIT-banked bits in 12 banks, got "
+            "Expected 64 named-bus bits banked into 10 banks, got "
             f"{mbit.get('banked_bits')} bits in {mbit.get('banks_created')} banks"
         )
 

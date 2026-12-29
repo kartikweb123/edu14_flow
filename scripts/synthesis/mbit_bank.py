@@ -109,25 +109,40 @@ def connect_pins(connections, pins, values):
 
 
 def bus_names(module):
-    bit_to_bus = defaultdict(list)
+    """Return named buses whose bits share a base identifier.
+
+    Yosys can preserve a bus as one vector net (``q`` with multiple bits) or
+    scalarize it into similarly named nets (``q[0]``, ``q[1]``, ...).  Both
+    forms are collected by their common base name.  Ordinary scalar names are
+    intentionally ignored so unrelated flops are never merged into a bank.
+    """
+    buses = defaultdict(dict)
 
     for name, net in module.get("netnames", {}).items():
-        bits = net.get("bits", [])
-        if len(bits) <= 1 or net.get("hide_name", 0):
+        if net.get("hide_name", 0):
             continue
 
-        match = re.match(r"^(.*)\[(\d+)\]$", name)
-        base = match.group(1) if match else name
+        bits = net.get("bits", [])
+        if not bits:
+            continue
+
+        bus_bit = re.fullmatch(r"(.+)\[(\d+)\]", name)
+        if bus_bit and len(bits) == 1:
+            bit = bits[0]
+            if isinstance(bit, int):
+                buses[bus_bit.group(1)][int(bus_bit.group(2))] = bit
+            continue
+
+        if len(bits) <= 1:
+            continue
+
+        bus_range = re.fullmatch(r"(.+)\[\d+:\d+\]", name)
+        base = bus_range.group(1) if bus_range else name
+        offset = int(net.get("offset", 0))
 
         for position, bit in enumerate(bits):
             if isinstance(bit, int):
-                bit_to_bus[bit].append((base, position))
-
-    buses = defaultdict(dict)
-
-    for bit, memberships in bit_to_bus.items():
-        for base, position in memberships:
-            buses[base][position] = bit
+                buses[base][offset + position] = bit
 
     result = []
 
@@ -323,34 +338,6 @@ def bank_module(module, modules, flop_cell, interfaces):
 
             if not created:
                 position += 1
-
-    remaining = defaultdict(list)
-
-    for bit, member in flops.items():
-        if bit not in used:
-            remaining[member["clock"]].append(member)
-
-    for clock, members in sorted(
-        remaining.items(),
-        key=lambda item: str(item[0]),
-    ):
-        members.sort(key=lambda member: member["name"])
-        position = 0
-
-        while position < len(members):
-            selected = None
-
-            for size in sizes:
-                chunk = members[position:position + size]
-                if len(chunk) == size:
-                    selected = chunk
-                    break
-
-            if selected is None:
-                break
-
-            add_members(str(clock), selected)
-            position += len(selected)
 
     return banks, original_bits
 

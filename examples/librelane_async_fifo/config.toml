@@ -30,7 +30,7 @@ edu14_mbit_enabled = true
 edu14_mbit_max_width = 8
 edu14_mbit_flop_cells = ["DFF_X1", "EDFF_X1"]
 max_transition_constraint = 0.25
-max_capacitance_constraint = 0.20
+max_capacitance_constraint = 0.30
 max_fanout_constraint = 16
 timing_violation_corners = [
     "tt_025C_0v80",

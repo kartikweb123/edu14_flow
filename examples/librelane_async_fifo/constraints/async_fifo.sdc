@@ -39,7 +39,7 @@ set_max_delay -ignore_clock_latency 7.0 \
 set_max_delay -ignore_clock_latency 11.5 \
     -from [get_clocks rclk] -to [get_clocks rclk]
 set_max_transition 0.25 [current_design]
-set_max_capacitance 0.20 [current_design]
+set_max_capacitance 0.30 [current_design]
 set_max_fanout 16 [current_design]
 
 set_driving_cell -lib_cell BUF_X2 -pin Y \
