@@ -177,6 +177,8 @@ bounds in `constraints/async_fifo.sdc`:
 - Explicit 7.0 ns write-domain and 11.5 ns read-domain path bounds.
 - Maximum transition, capacitance, and fanout limits.
 - Three-corner STA guardbands in `constraints/corner_bounds.tcl`.
+- One-micron placement/tap halos around the SRAMs; the power-grid halos remain
+  zero so the macro power straps connect directly to the core grid.
 
 The existing MBIT step banks all 80 single-bit pointer, synchronizer, and
 handshake registers into 12 EDU14 MBIT macros. Simulate the RTL with Icarus

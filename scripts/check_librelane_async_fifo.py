@@ -52,6 +52,11 @@ def validate_config():
         raise RuntimeError("Async FIFO must instantiate u_wmem and u_rmem")
     if config.get("PDN_HORIZONTAL_HALO") != 0 or config.get("PDN_VERTICAL_HALO") != 0:
         raise RuntimeError("Async FIFO must use zero PDN macro halos")
+    if (
+        config.get("FP_MACRO_HORIZONTAL_HALO") != 1.0
+        or config.get("FP_MACRO_VERTICAL_HALO") != 1.0
+    ):
+        raise RuntimeError("Async FIFO must use 1 um placement/tap macro halos")
     if len(config.get("PDN_MACRO_CONNECTIONS", [])) != 2:
         raise RuntimeError("Async FIFO lacks both macro PDN connections")
 
