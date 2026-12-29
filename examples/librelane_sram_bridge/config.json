@@ -1,0 +1,144 @@
+{
+    "meta": {
+        "version": 2,
+        "flow": "Edu14"
+    },
+    "PDK": "edu14",
+    "STD_CELL_LIBRARY": "edu14_sc",
+    "DESIGN_NAME": "edu14_sram_bridge",
+    "VERILOG_FILES": "dir::rtl/edu14_sram_bridge.v",
+    "CLOCK_PORT": [
+        "src_clk",
+        "dst_clk"
+    ],
+    "CLOCK_NET": [
+        "src_clk",
+        "dst_clk"
+    ],
+    "CLOCK_PERIOD": 10.0,
+    "PNR_SDC_FILE": "dir::constraints/sram_bridge.sdc",
+    "SIGNOFF_SDC_FILE": "dir::constraints/sram_bridge.sdc",
+    "STA_EXTRA_CORNER_TCL_FILE": "dir::constraints/corner_bounds.tcl",
+    "VDD_NETS": [
+        "VDD"
+    ],
+    "GND_NETS": [
+        "VSS"
+    ],
+    "FP_SIZING": "absolute",
+    "DIE_AREA": [
+        0.0,
+        0.0,
+        130.0,
+        100.0
+    ],
+    "PL_TARGET_DENSITY_PCT": 20.0,
+    "PL_RESIZER_HOLD_SLACK_MARGIN": 0.02,
+    "EDU14_REGION_CONFIG": "dir::placement_regions.toml",
+    "FP_MACRO_HORIZONTAL_HALO": 1.0,
+    "FP_MACRO_VERTICAL_HALO": 1.0,
+    "RUN_LINTER": false,
+    "RUN_ANTENNA_REPAIR": false,
+    "EDU14_MBIT_ENABLED": true,
+    "EDU14_MBIT_MAX_WIDTH": 8,
+    "EDU14_MBIT_FLOP_CELLS": [
+        "DFF_X1",
+        "EDFF_X1"
+    ],
+    "MAX_TRANSITION_CONSTRAINT": 0.25,
+    "MAX_CAPACITANCE_CONSTRAINT": 0.3,
+    "MAX_FANOUT_CONSTRAINT": 16,
+    "TIMING_VIOLATION_CORNERS": [
+        "tt_025C_0v80",
+        "ss_125C_0v72",
+        "ff_m40C_0v88"
+    ],
+    "SETUP_VIOLATION_CORNERS": [
+        "*"
+    ],
+    "HOLD_VIOLATION_CORNERS": [
+        "*"
+    ],
+    "MAX_CAP_VIOLATION_CORNERS": [
+        "*"
+    ],
+    "MAX_SLEW_VIOLATION_CORNERS": [
+        "*"
+    ],
+    "PDN_HORIZONTAL_HALO": 0.0,
+    "PDN_VERTICAL_HALO": 0.0,
+    "PDN_MACRO_CONNECTIONS": [
+        "u_src VDD VSS VDD VSS",
+        "u_dst VDD VSS VDD VSS"
+    ],
+    "MACROS": {
+        "SRAM_256X8": {
+            "gds": [
+                "pdk_dir::libs.ref/edu14_sram/gds/SRAM_256X8.gds"
+            ],
+            "lef": [
+                "pdk_dir::libs.ref/edu14_sram/lef/SRAM_256X8.lef"
+            ],
+            "vh": [
+                "pdk_dir::libs.ref/edu14_sram/verilog/SRAM_256X8.vh"
+            ],
+            "spef": {},
+            "spice": [],
+            "sdf": {},
+            "instances": {
+                "u_src": {
+                    "location": [
+                        10.0,
+                        35.0
+                    ],
+                    "orientation": "N"
+                }
+            },
+            "lib": {
+                "tt_025C_0v80": [
+                    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_256X8__tt_025C_0v80.lib"
+                ],
+                "ss_125C_0v72": [
+                    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_256X8__ss_125C_0v72.lib"
+                ],
+                "ff_m40C_0v88": [
+                    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_256X8__ff_m40C_0v88.lib"
+                ]
+            }
+        },
+        "SRAM_512X8": {
+            "gds": [
+                "pdk_dir::libs.ref/edu14_sram/gds/SRAM_512X8.gds"
+            ],
+            "lef": [
+                "pdk_dir::libs.ref/edu14_sram/lef/SRAM_512X8.lef"
+            ],
+            "vh": [
+                "pdk_dir::libs.ref/edu14_sram/verilog/SRAM_512X8.vh"
+            ],
+            "spef": {},
+            "spice": [],
+            "sdf": {},
+            "instances": {
+                "u_dst": {
+                    "location": [
+                        98.0,
+                        33.0
+                    ],
+                    "orientation": "N"
+                }
+            },
+            "lib": {
+                "tt_025C_0v80": [
+                    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_512X8__tt_025C_0v80.lib"
+                ],
+                "ss_125C_0v72": [
+                    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_512X8__ss_125C_0v72.lib"
+                ],
+                "ff_m40C_0v88": [
+                    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_512X8__ff_m40C_0v88.lib"
+                ]
+            }
+        }
+    }
+}

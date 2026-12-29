@@ -228,6 +228,9 @@ and generate the JSON that LibreLane consumes:
 python3 scripts/toml_to_librelane.py examples/librelane_smoke/config.toml
 python3 scripts/toml_to_librelane.py examples/librelane_sram/config.toml
 python3 scripts/toml_to_librelane.py examples/librelane_async_fifo/config.toml
+python3 scripts/toml_to_librelane.py examples/librelane_counter/config.toml
+python3 scripts/toml_to_librelane.py examples/librelane_crc8/config.toml
+python3 scripts/toml_to_librelane.py examples/librelane_sram_bridge/config.toml
 ```
 
 Each command writes `config.json` next to the input TOML. Verify that checked-in
@@ -237,7 +240,10 @@ JSON files are synchronized with their TOML sources:
 python3 scripts/toml_to_librelane.py --check \
   examples/librelane_smoke/config.toml \
   examples/librelane_sram/config.toml \
-  examples/librelane_async_fifo/config.toml
+  examples/librelane_async_fifo/config.toml \
+  examples/librelane_counter/config.toml \
+  examples/librelane_crc8/config.toml \
+  examples/librelane_sram_bridge/config.toml
 ```
 
 Translator CLI options:
@@ -321,6 +327,33 @@ librelane \
   --manual-pdk --pdk-root "$PDK_ROOT" --pdk edu14 --scl edu14_sc \
   --run-tag async_fifo_full --overwrite --hide-progress-bar \
   examples/librelane_async_fifo/config.json
+```
+
+Run the simple counter example:
+
+```sh
+librelane \
+  --manual-pdk --pdk-root "$PDK_ROOT" --pdk edu14 --scl edu14_sc \
+  --run-tag counter_full --overwrite --hide-progress-bar \
+  examples/librelane_counter/config.json
+```
+
+Run the intermediate CRC-8 example:
+
+```sh
+librelane \
+  --manual-pdk --pdk-root "$PDK_ROOT" --pdk edu14 --scl edu14_sc \
+  --run-tag crc8_full --overwrite --hide-progress-bar \
+  examples/librelane_crc8/config.json
+```
+
+Run the advanced dual-clock SRAM bridge example:
+
+```sh
+librelane \
+  --manual-pdk --pdk-root "$PDK_ROOT" --pdk edu14 --scl edu14_sc \
+  --run-tag sram_bridge_full --overwrite --hide-progress-bar \
+  examples/librelane_sram_bridge/config.json
 ```
 
 Create a configuration interactively:
@@ -874,6 +907,9 @@ DEF contains both `REGIONS` and `GROUPS`, and the step reports
 | `examples/librelane_smoke` | Relative floorplan, 35% core utilization, 5 ns clock, MBIT width 8 | Minimal full-flow smoke design |
 | `examples/librelane_sram` | Absolute 100 × 100 µm die, one `SRAM_256X8`, sequential placement region, zero PDN halos | Hard-macro integration |
 | `examples/librelane_async_fifo` | Two SRAMs, `wclk=8` ns, `rclk=13` ns, async clock groups, custom SDC and per-corner bounds, 1 µm placement halos | Two-clock asynchronous FIFO |
+| `examples/librelane_counter` | Relative floorplan, 10 ns clock, MBIT left at its disabled default | Simple progression example: loadable up/down counter |
+| `examples/librelane_crc8` | Absolute 60 × 60 µm die, 8 ns custom SDC, sequential FENCE region, MBIT enabled | Intermediate progression example: byte-wise CRC-8 engine |
+| `examples/librelane_sram_bridge` | `SRAM_256X8` plus `SRAM_512X8`, `src_clk=10` ns and `dst_clk=14` ns, CDC handshake, custom SDC, per-corner bounds, sequential region, MBIT | Advanced progression example: dual-clock SRAM-to-SRAM copy engine |
 | `examples/picorv32_clock` | Legacy `config/project.toml` and SDC | PicoRV32 legacy wrapper example |
 
 For the SRAM example:
@@ -894,11 +930,37 @@ python3 scripts/check_librelane_async_fifo.py \
   --run-dir examples/librelane_async_fifo/runs/async_fifo_full
 ```
 
+The simple-to-advanced progression examples are validated together:
+
+```sh
+python3 scripts/check_librelane_examples.py \
+  --iverilog "$(command -v iverilog)" \
+  --counter-run-dir examples/librelane_counter/runs/counter_full \
+  --crc8-run-dir examples/librelane_crc8/runs/crc8_full \
+  --sram-bridge-run-dir examples/librelane_sram_bridge/runs/sram_bridge_full
+```
+
 The async FIFO uses two single-port EDU14 SRAMs because the EDU14 SRAM
 interface has one clock. Each domain owns one SRAM, and a registered two-phase
 transfer copies entries in order between domains. Throughput is below one word
 per cycle by design; a full-rate asynchronous FIFO would require a dual-clock
 SRAM macro.
+
+The progression examples exercise increasingly complete flow features:
+
+- The simple counter uses the default relative floorplan and leaves MBIT
+  banking disabled. It includes a self-checking simulation for load, up/down
+  counting, wrap, and terminal-count behavior.
+- The intermediate CRC-8 engine adds a custom SDC, an absolute floorplan, a
+  FENCE placement region for sequential cells, and explicit named-bus MBIT
+  banking. Its simulation checks the standard CRC-8 result `0xf4` for
+  `123456789`.
+- The advanced SRAM bridge uses differently sized macros on unrelated clocks.
+  A request/acknowledge CDC handshake transfers a byte stream from
+  `SRAM_256X8` to `SRAM_512X8`; the example also configures per-corner timing
+  bounds, macro placement halos, PDN macro connections, a sequential region,
+  and MBIT banking. Its simulation verifies a full 256-byte transfer across
+  both clock domains.
 
 ## LibreLane outputs
 
@@ -942,8 +1004,10 @@ overrides. For a full-flow check, use `final/metrics.json` and
 | `python3 scripts/check_librelane_mbit.py` | `--yosys` (default `yosys`), `--pdk-root` (default sibling `edu14`), `--output` (default `build/librelane_mbit`) | Full-Liberty Yosys/ABC mapping, MBIT widths 2/4/8, named-bus-only grouping, and scalar-flop retention |
 | `python3 scripts/check_librelane_sram.py` | `--yosys`, `--opensta`, `--pdk-root`, `--output` (default `build/librelane_sram`) | SRAM config/TOML sync, region file, macro paths, macro preservation, Yosys/OpenSTA linking |
 | `python3 scripts/check_librelane_async_fifo.py` | `--iverilog`, `--run-dir`, `--output` (default `build/librelane_async_fifo`) | Async FIFO config/TOML sync, simulation, two SRAMs, MBIT banking, routed metrics |
+| `python3 scripts/check_librelane_examples.py` | `--iverilog`, `--counter-run-dir`, `--crc8-run-dir`, `--sram-bridge-run-dir`, `--output` (default `build/librelane_examples`) | Counter, CRC-8, and SRAM-bridge config sync, simulations, placement regions, MBIT banking, macro preservation, and routed metrics |
 | `python3 scripts/check_librelane_sram.py --help` | — | Prints all current options |
 | `python3 scripts/check_librelane_async_fifo.py --help` | — | Prints all current options |
+| `python3 scripts/check_librelane_examples.py --help` | — | Prints all current options |
 
 `check_librelane_sram.py --opensta` requires `--yosys` because OpenSTA is run
 after the Yosys/MBIT checks. Without the tool options, the checks validate

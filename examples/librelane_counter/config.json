@@ -1,0 +1,24 @@
+{
+    "meta": {
+        "version": 2,
+        "flow": "Edu14"
+    },
+    "PDK": "edu14",
+    "STD_CELL_LIBRARY": "edu14_sc",
+    "DESIGN_NAME": "edu14_counter",
+    "VERILOG_FILES": "dir::rtl/edu14_counter.v",
+    "CLOCK_PORT": "clk",
+    "CLOCK_PERIOD": 10.0,
+    "VDD_NETS": [
+        "VDD"
+    ],
+    "GND_NETS": [
+        "VSS"
+    ],
+    "FP_SIZING": "relative",
+    "FP_CORE_UTIL": 30.0,
+    "FP_ASPECT_RATIO": 1.0,
+    "PL_TARGET_DENSITY_PCT": 40.0,
+    "RUN_LINTER": false,
+    "RUN_ANTENNA_REPAIR": false
+}

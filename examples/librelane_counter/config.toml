@@ -1,0 +1,22 @@
+# Generate config.json with:
+#   python3 scripts/toml_to_librelane.py examples/librelane_counter/config.toml
+
+[meta]
+version = 2
+flow = "Edu14"
+
+[librelane]
+pdk = "edu14"
+std_cell_library = "edu14_sc"
+design_name = "edu14_counter"
+verilog_files = "dir::rtl/edu14_counter.v"
+clock_port = "clk"
+clock_period = 10.0
+vdd_nets = ["VDD"]
+gnd_nets = ["VSS"]
+fp_sizing = "relative"
+fp_core_util = 30.0
+fp_aspect_ratio = 1.0
+pl_target_density_pct = 40.0
+run_linter = false
+run_antenna_repair = false

@@ -1,0 +1,5 @@
+[[regions]]
+name = "crc_sequentials"
+type = "FENCE"
+bounds = [12.0, 12.0, 48.0, 48.0]
+cell_patterns = ["DFF*", "EDFF*", "SDFF*"]

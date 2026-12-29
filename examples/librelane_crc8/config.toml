@@ -1,0 +1,40 @@
+# Generate config.json with:
+#   python3 scripts/toml_to_librelane.py examples/librelane_crc8/config.toml
+
+[meta]
+version = 2
+flow = "Edu14"
+
+[librelane]
+pdk = "edu14"
+std_cell_library = "edu14_sc"
+design_name = "edu14_crc8"
+verilog_files = "dir::rtl/edu14_crc8.v"
+clock_port = "clk"
+clock_period = 8.0
+pnr_sdc_file = "dir::constraints/crc8.sdc"
+signoff_sdc_file = "dir::constraints/crc8.sdc"
+vdd_nets = ["VDD"]
+gnd_nets = ["VSS"]
+fp_sizing = "absolute"
+die_area = [0.0, 0.0, 60.0, 60.0]
+pl_target_density_pct = 35.0
+pl_resizer_hold_slack_margin = 0.02
+edu14_region_config = "dir::placement_regions.toml"
+run_linter = false
+run_antenna_repair = false
+edu14_mbit_enabled = true
+edu14_mbit_max_width = 8
+edu14_mbit_flop_cells = ["DFF_X1", "EDFF_X1"]
+max_transition_constraint = 0.25
+max_capacitance_constraint = 0.30
+max_fanout_constraint = 16
+timing_violation_corners = [
+    "tt_025C_0v80",
+    "ss_125C_0v72",
+    "ff_m40C_0v88",
+]
+setup_violation_corners = ["*"]
+hold_violation_corners = ["*"]
+max_cap_violation_corners = ["*"]
+max_slew_violation_corners = ["*"]

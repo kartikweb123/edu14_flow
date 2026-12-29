@@ -1,0 +1,5 @@
+[[regions]]
+name = "bridge_control"
+type = "FENCE"
+bounds = [36.0, 62.0, 94.0, 86.0]
+cell_patterns = ["DFF*", "EDFF*", "SDFF*"]

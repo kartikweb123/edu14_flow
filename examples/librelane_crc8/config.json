@@ -1,0 +1,58 @@
+{
+    "meta": {
+        "version": 2,
+        "flow": "Edu14"
+    },
+    "PDK": "edu14",
+    "STD_CELL_LIBRARY": "edu14_sc",
+    "DESIGN_NAME": "edu14_crc8",
+    "VERILOG_FILES": "dir::rtl/edu14_crc8.v",
+    "CLOCK_PORT": "clk",
+    "CLOCK_PERIOD": 8.0,
+    "PNR_SDC_FILE": "dir::constraints/crc8.sdc",
+    "SIGNOFF_SDC_FILE": "dir::constraints/crc8.sdc",
+    "VDD_NETS": [
+        "VDD"
+    ],
+    "GND_NETS": [
+        "VSS"
+    ],
+    "FP_SIZING": "absolute",
+    "DIE_AREA": [
+        0.0,
+        0.0,
+        60.0,
+        60.0
+    ],
+    "PL_TARGET_DENSITY_PCT": 35.0,
+    "PL_RESIZER_HOLD_SLACK_MARGIN": 0.02,
+    "EDU14_REGION_CONFIG": "dir::placement_regions.toml",
+    "RUN_LINTER": false,
+    "RUN_ANTENNA_REPAIR": false,
+    "EDU14_MBIT_ENABLED": true,
+    "EDU14_MBIT_MAX_WIDTH": 8,
+    "EDU14_MBIT_FLOP_CELLS": [
+        "DFF_X1",
+        "EDFF_X1"
+    ],
+    "MAX_TRANSITION_CONSTRAINT": 0.25,
+    "MAX_CAPACITANCE_CONSTRAINT": 0.3,
+    "MAX_FANOUT_CONSTRAINT": 16,
+    "TIMING_VIOLATION_CORNERS": [
+        "tt_025C_0v80",
+        "ss_125C_0v72",
+        "ff_m40C_0v88"
+    ],
+    "SETUP_VIOLATION_CORNERS": [
+        "*"
+    ],
+    "HOLD_VIOLATION_CORNERS": [
+        "*"
+    ],
+    "MAX_CAP_VIOLATION_CORNERS": [
+        "*"
+    ],
+    "MAX_SLEW_VIOLATION_CORNERS": [
+        "*"
+    ]
+}
