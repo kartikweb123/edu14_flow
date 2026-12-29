@@ -40,9 +40,10 @@ The flow expects these sibling repositories:
 ## Dependencies and environment
 
 The supported LibreLane environment is the LibreLane 3.1.x Nix development
-shell. It supplies LibreLane, OpenROAD, OpenSTA, and Yosys. Yosys 0.72 or
-newer is required because older ABC builds cannot read the full EDU14 Liberties
-containing `MUX8`.
+shell. EDU14 is currently validated with LibreLane `3.1.1` (commit
+`cacba4a2c0b0c5a4319753752f88ea6276c0a79f`). The shell supplies LibreLane,
+OpenROAD, OpenSTA, and Yosys together. Yosys 0.72 or newer is required because
+older ABC builds cannot read the full EDU14 Liberties containing `MUX8`.
 
 Other requirements:
 
@@ -60,12 +61,46 @@ sudo systemctl enable --now nix-daemon.socket
 systemctl status nix-daemon.socket
 ```
 
-Enter the LibreLane development shell:
+Clone and enter the pinned LibreLane development shell:
 
 ```sh
-cd ~/pdk/librelane
-nix --extra-experimental-features "nix-command flakes" develop --command bash
+mkdir -p "$HOME/pdk"
+if [ ! -d "$HOME/pdk/librelane/.git" ]; then
+  git clone --branch 3.1.1 --depth 1 \
+    https://github.com/librelane/librelane.git \
+    "$HOME/pdk/librelane"
+fi
+
+git -C "$HOME/pdk/librelane" describe --tags --always
+# Expected output: 3.1.1
+
+nix --extra-experimental-features "nix-command flakes" \
+  develop "$HOME/pdk/librelane" --command bash
 ```
+
+The LibreLane installation is intentionally a Nix development shell rather than
+a Python `pip install`: EDU14 check scripts call `yosys`, `openroad`, and `sta`
+directly, so those tools must share the same environment as `librelane`. The
+LibreLane flake pins compatible versions of all three.
+
+For faster Nix builds, add the LibreLane binary cache to `/etc/nix/nix.conf` if
+those entries are not already present:
+
+```ini
+extra-substituters = https://nix-cache.fossi-foundation.org
+extra-trusted-public-keys = nix-cache.fossi-foundation.org:3+K59iFwXqKsL7BNu6Guy0v+uTlwsxYQxjspXzqLYQs=
+extra-experimental-features = nix-command flakes
+```
+
+The classic `nix-shell` entry point is also supported:
+
+```sh
+cd "$HOME/pdk/librelane"
+nix-shell shell.nix
+```
+
+Run `librelane --smoke-test` once inside the environment to verify the
+installation.
 
 Set up the project in that shell:
 
