@@ -1,0 +1,25 @@
+# Generate config.json with:
+#   python3 scripts/toml_to_librelane.py examples/librelane_smoke/config.toml
+
+[meta]
+version = 2
+flow = "Edu14"
+
+[librelane]
+pdk = "edu14"
+std_cell_library = "edu14_sc"
+design_name = "edu14_smoke"
+verilog_files = "dir::src/edu14_smoke.v"
+clock_port = "clk"
+clock_period = 5.0
+vdd_nets = ["VDD"]
+gnd_nets = ["VSS"]
+fp_sizing = "relative"
+fp_core_util = 35.0
+fp_aspect_ratio = 1.0
+pl_target_density_pct = 45.0
+run_linter = false
+run_antenna_repair = false
+edu14_mbit_enabled = true
+edu14_mbit_max_width = 8
+edu14_mbit_flop_cells = ["DFF_X1", "EDFF_X1"]

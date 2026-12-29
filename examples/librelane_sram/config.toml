@@ -1,0 +1,50 @@
+# Generate config.json with:
+#   python3 scripts/toml_to_librelane.py examples/librelane_sram/config.toml
+
+[meta]
+version = 2
+flow = "Edu14"
+
+[librelane]
+pdk = "edu14"
+std_cell_library = "edu14_sc"
+design_name = "edu14_sram_demo"
+verilog_files = "dir::src/edu14_sram_demo.v"
+clock_port = "clk"
+clock_period = 5.0
+vdd_nets = ["VDD"]
+gnd_nets = ["VSS"]
+fp_sizing = "absolute"
+die_area = [0.0, 0.0, 100.0, 100.0]
+pl_target_density_pct = 20.0
+edu14_region_config = "dir::placement_regions.toml"
+run_linter = false
+run_antenna_repair = false
+pdn_macro_connections = ["u_sram VDD VSS VDD VSS"]
+pdn_horizontal_halo = 0.0
+pdn_vertical_halo = 0.0
+fp_macro_horizontal_halo = 1.0
+fp_macro_vertical_halo = 1.0
+
+[macros.SRAM_256X8]
+gds = ["pdk_dir::libs.ref/edu14_sram/gds/SRAM_256X8.gds"]
+lef = ["pdk_dir::libs.ref/edu14_sram/lef/SRAM_256X8.lef"]
+vh = ["pdk_dir::libs.ref/edu14_sram/verilog/SRAM_256X8.vh"]
+spef = {}
+spice = []
+sdf = {}
+
+[macros.SRAM_256X8.instances.u_sram]
+location = [20.0, 20.0]
+orientation = "N"
+
+[macros.SRAM_256X8.lib]
+tt_025C_0v80 = [
+    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_256X8__tt_025C_0v80.lib",
+]
+ss_125C_0v72 = [
+    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_256X8__ss_125C_0v72.lib",
+]
+ff_m40C_0v88 = [
+    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_256X8__ff_m40C_0v88.lib",
+]

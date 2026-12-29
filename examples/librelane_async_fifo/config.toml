@@ -1,0 +1,76 @@
+# Generate config.json with:
+#   python3 scripts/toml_to_librelane.py examples/librelane_async_fifo/config.toml
+
+[meta]
+version = 2
+flow = "Edu14"
+
+[librelane]
+pdk = "edu14"
+std_cell_library = "edu14_sc"
+design_name = "async_fifo"
+verilog_files = "dir::rtl/async_fifo.v"
+clock_port = ["wclk", "rclk"]
+clock_net = ["wclk", "rclk"]
+clock_period = 8.0
+pnr_sdc_file = "dir::constraints/async_fifo.sdc"
+signoff_sdc_file = "dir::constraints/async_fifo.sdc"
+sta_extra_corner_tcl_file = "dir::constraints/corner_bounds.tcl"
+vdd_nets = ["VDD"]
+gnd_nets = ["VSS"]
+fp_sizing = "absolute"
+die_area = [0.0, 0.0, 100.0, 100.0]
+pl_target_density_pct = 25.0
+pl_resizer_hold_slack_margin = 0.02
+fp_macro_horizontal_halo = 1.0
+fp_macro_vertical_halo = 1.0
+run_linter = false
+run_antenna_repair = false
+edu14_mbit_enabled = true
+edu14_mbit_max_width = 8
+edu14_mbit_flop_cells = ["DFF_X1", "EDFF_X1"]
+max_transition_constraint = 0.25
+max_capacitance_constraint = 0.20
+max_fanout_constraint = 16
+timing_violation_corners = [
+    "tt_025C_0v80",
+    "ss_125C_0v72",
+    "ff_m40C_0v88",
+]
+setup_violation_corners = ["*"]
+hold_violation_corners = ["*"]
+max_cap_violation_corners = ["*"]
+max_slew_violation_corners = ["*"]
+pdn_macro_connections = [
+    "u_wmem VDD VSS VDD VSS",
+    "u_rmem VDD VSS VDD VSS",
+]
+pdn_horizontal_halo = 0.0
+pdn_vertical_halo = 0.0
+
+[macros.SRAM_256X8]
+gds = ["pdk_dir::libs.ref/edu14_sram/gds/SRAM_256X8.gds"]
+lef = ["pdk_dir::libs.ref/edu14_sram/lef/SRAM_256X8.lef"]
+vh = ["pdk_dir::libs.ref/edu14_sram/verilog/SRAM_256X8.vh"]
+spef = {}
+spice = []
+sdf = {}
+
+[macros.SRAM_256X8.instances.u_wmem]
+location = [12.0, 28.0]
+orientation = "N"
+
+[macros.SRAM_256X8.instances.u_rmem]
+location = [74.0, 28.0]
+orientation = "N"
+
+[macros.SRAM_256X8.lib]
+tt_025C_0v80 = [
+    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_256X8__tt_025C_0v80.lib",
+]
+ss_125C_0v72 = [
+    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_256X8__ss_125C_0v72.lib",
+]
+ff_m40C_0v88 = [
+    "pdk_dir::libs.ref/edu14_sram/lib/SRAM_256X8__ff_m40C_0v88.lib",
+]

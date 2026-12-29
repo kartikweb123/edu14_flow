@@ -7,6 +7,8 @@ import subprocess
 import tomllib
 from pathlib import Path
 
+from toml_to_librelane import load_config as load_toml_config
+
 
 FLOW_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = FLOW_ROOT / "examples/librelane_sram"
@@ -58,6 +60,10 @@ def main():
 
     config_path = EXAMPLE / "config.json"
     config = json.loads(config_path.read_text())
+    if config != load_toml_config(EXAMPLE / "config.toml"):
+        raise RuntimeError(
+            "SRAM config.json is stale; regenerate it from config.toml"
+        )
     if config["meta"]["flow"] != "Edu14":
         raise RuntimeError("SRAM example does not select the Edu14 flow")
     if config["DESIGN_NAME"] != "edu14_sram_demo":
@@ -69,6 +75,11 @@ def main():
         raise RuntimeError("SRAM example lacks the macro PDN connection hook")
     if config.get("PDN_HORIZONTAL_HALO") != 0 or config.get("PDN_VERTICAL_HALO") != 0:
         raise RuntimeError("SRAM example must use zero PDN macro halos")
+    if (
+        config.get("FP_MACRO_HORIZONTAL_HALO") != 1.0
+        or config.get("FP_MACRO_VERTICAL_HALO") != 1.0
+    ):
+        raise RuntimeError("SRAM example must use 1 um placement/tap macro halos")
 
     region_ref = config.get("EDU14_REGION_CONFIG")
     if not region_ref:

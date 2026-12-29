@@ -7,6 +7,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from toml_to_librelane import load_config as load_toml_config
+
 
 FLOW_ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = FLOW_ROOT / "examples/librelane_async_fifo"
@@ -38,6 +40,10 @@ def run(command, work_dir, error_message):
 
 def validate_config():
     config = json.loads((EXAMPLE / "config.json").read_text())
+    if config != load_toml_config(EXAMPLE / "config.toml"):
+        raise RuntimeError(
+            "Async FIFO config.json is stale; regenerate it from config.toml"
+        )
     if config["meta"]["flow"] != "Edu14":
         raise RuntimeError("Async FIFO does not select the Edu14 flow")
     if config["DESIGN_NAME"] != "async_fifo":
